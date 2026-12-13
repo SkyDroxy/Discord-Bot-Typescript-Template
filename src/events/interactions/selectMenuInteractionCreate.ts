@@ -1,26 +1,15 @@
-import { AnySelectMenuInteraction } from 'discord.js';
-import { DiscordBot } from '@client/discord.bot';
+import type { DiscordBot } from '@client/discord.bot';
+import { replyEphemeral } from '@utils/reply';
+import type { AnySelectMenuInteraction } from 'discord.js';
 
-export const event = {
-  name: 'interactionCreate',
+export const event: IEvent = {
+  name: 'selectMenuInteractionCreate',
   once: false,
   execute: async (bot: DiscordBot, interaction: AnySelectMenuInteraction) => {
     bot.logger.info(`Select menu ${interaction.customId} selected`);
 
-    if (!interaction.isStringSelectMenu()) {
-      return;
-    }
-
     const action = bot.selectMenuActions.get(interaction.customId);
-    if (!action) {
-      const replyContent = 'Action not found.';
-      if (interaction.replied || interaction.deferred) {
-        await interaction.followUp({ content: replyContent, ephemeral: true });
-      } else {
-        await interaction.reply({ content: replyContent, ephemeral: true });
-      }
-      return;
-    }
+    if (!action) return await replyEphemeral(interaction, 'Action not found.');
 
     bot.currentUser = interaction.user;
 
@@ -28,12 +17,10 @@ export const event = {
       await action.execute(bot, interaction);
     } catch (error) {
       bot.logger.error('Error executing select menu action:', error);
-      const replyContent = 'There was an error executing this action.';
-      if (interaction.replied || interaction.deferred) {
-        await interaction.followUp({ content: replyContent, ephemeral: true });
-      } else {
-        await interaction.reply({ content: replyContent, ephemeral: true });
-      }
+      await replyEphemeral(
+        interaction,
+        'There was an error executing this action.',
+      );
     }
   },
 };

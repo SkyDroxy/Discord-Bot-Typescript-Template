@@ -1,4 +1,4 @@
-import { DiscordBot } from '@client/discord.bot';
+import type { DiscordBot } from '@client/discord.bot';
 import { loadFiles } from '@utils/files.loader';
 import Table from 'cli-table3';
 
@@ -9,7 +9,7 @@ export async function handleEvents(bot: DiscordBot) {
     head: ['Status', 'Event'],
     colWidths: [10, 30],
   });
-  var events = await loadFiles('events');
+  const events = await loadFiles('events');
 
   const promiseMap = events.map(async (value: string) => {
     const eventModule = await import(value);

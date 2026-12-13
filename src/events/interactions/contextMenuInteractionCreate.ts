@@ -1,42 +1,36 @@
-import { UserContextMenuCommandInteraction } from 'discord.js';
-import { DiscordBot } from '@client/discord.bot';
+import type { DiscordBot } from '@client/discord.bot';
+import { guardCommand } from '@utils/command.guard';
+import { replyEphemeral } from '@utils/reply';
+import type {
+  MessageContextMenuCommandInteraction,
+  UserContextMenuCommandInteraction,
+} from 'discord.js';
 
-export const event = {
+export const event: IEvent = {
   name: 'contextMenuInteractionCreate',
   once: false,
   execute: async (
     bot: DiscordBot,
-    interaction: UserContextMenuCommandInteraction,
+    interaction:
+      | UserContextMenuCommandInteraction
+      | MessageContextMenuCommandInteraction,
   ) => {
-    bot.logger.info(`${interaction.commandName} command provided`);
+    bot.logger.info(`${interaction.commandName} context menu provided`);
     bot.currentUser = interaction.user;
 
     const command = bot.commands.get(interaction.commandName);
     bot.currentUsedCommand = command;
 
-    const reply = async (content: string) => {
-      if (interaction.replied || interaction.deferred) {
-        await interaction.followUp({ content, ephemeral: true });
-      } else {
-        await interaction.reply({ content, ephemeral: true });
-      }
-    };
-
-    if (!command) {
-      await reply('This command does not exist or is outdated.');
-      return;
-    }
-
-    if (command.developer && !bot.isDeveloper(interaction.user.id)) {
-      await reply('You do not have access to this command.');
-      return;
-    }
+    if (!(await guardCommand(bot, interaction, command))) return;
 
     try {
       await command.execute(bot, interaction);
     } catch (error) {
-      console.error(error);
-      await reply('There was an error while executing this command!');
+      bot.logger.error(error);
+      await replyEphemeral(
+        interaction,
+        'There was an error while executing this command!',
+      );
     }
   },
 };

@@ -1,6 +1,8 @@
 import {
   ApplicationCommandOptionType,
   ApplicationCommandType,
+  type LocalizationMap,
+  PermissionsBitField,
 } from 'discord.js';
 
 export class CommandBuilder {
@@ -35,6 +37,28 @@ export class CommandBuilder {
 
   public setType(type: ApplicationCommandType): CommandBuilder {
     this.command.type = type;
+    return this;
+  }
+
+  /** Copies the top-level settings (contexts, install types, permissions, nsfw) of a command file */
+  public setSettings(file: ICommandFile): CommandBuilder {
+    if (file.contexts) this.command.contexts = file.contexts;
+    if (file.integrationTypes)
+      this.command.integration_types = file.integrationTypes;
+    if (file.defaultMemberPermissions !== undefined)
+      this.command.default_member_permissions = PermissionsBitField.resolve(
+        file.defaultMemberPermissions,
+      ).toString();
+    if (file.nsfw !== undefined) this.command.nsfw = file.nsfw;
+    return this;
+  }
+
+  public setLocalizations(
+    names?: LocalizationMap,
+    descriptions?: LocalizationMap,
+  ): CommandBuilder {
+    if (names) this.command.name_localizations = names;
+    if (descriptions) this.command.description_localizations = descriptions;
     return this;
   }
 
@@ -90,7 +114,7 @@ export class CommandBuilder {
 
   public toJSON(): object {
     const command = { ...this.command };
-    if (command.type === ApplicationCommandType.User) {
+    if (command.type !== ApplicationCommandType.ChatInput) {
       delete command.options;
       delete command.description;
     }

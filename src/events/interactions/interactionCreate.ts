@@ -1,38 +1,24 @@
-import {
-  ChatInputCommandInteraction,
-  Events,
-  ModalSubmitInteraction,
-  UserContextMenuCommandInteraction,
-  ButtonInteraction,
-} from 'discord.js';
-import { DiscordBot } from '@client/discord.bot';
+import type { DiscordBot } from '@client/discord.bot';
+import { Events, type Interaction } from 'discord.js';
 
 export const event: IEvent = {
   name: Events.InteractionCreate,
   once: false,
-  execute: async function (
-    bot: DiscordBot,
-    interaction:
-      | ChatInputCommandInteraction
-      | UserContextMenuCommandInteraction
-      | ModalSubmitInteraction
-      | ButtonInteraction,
-  ): Promise<any> {
+  execute: async (bot: DiscordBot, interaction: Interaction): Promise<any> => {
+    let handler: string | undefined;
     if (interaction.isChatInputCommand())
-      return await bot.events
-        .get('chatInputInteractionCreate')
-        .execute(bot, interaction);
-    else if (interaction.isUserContextMenuCommand())
-      return await bot.events
-        .get('contextMenuInteractionCreate')
-        .execute(bot, interaction);
+      handler = 'chatInputInteractionCreate';
+    else if (interaction.isContextMenuCommand())
+      handler = 'contextMenuInteractionCreate';
+    else if (interaction.isAutocomplete())
+      handler = 'autocompleteInteractionCreate';
     else if (interaction.isModalSubmit())
-      return await bot.events
-        .get('modalSubmitInteractionCreate')
-        .execute(bot, interaction);
-    else if (interaction.isButton())
-      return await bot.events
-        .get('buttonInteractionCreate')
-        .execute(bot, interaction);
+      handler = 'modalSubmitInteractionCreate';
+    else if (interaction.isButton()) handler = 'buttonInteractionCreate';
+    else if (interaction.isAnySelectMenu())
+      handler = 'selectMenuInteractionCreate';
+
+    if (handler)
+      return await bot.events.get(handler)?.execute(bot, interaction);
   },
 };

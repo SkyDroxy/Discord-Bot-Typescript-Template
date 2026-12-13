@@ -1,47 +1,73 @@
+import type { DiscordBot } from '@client/discord.bot';
 import {
-  ActionRowBuilder,
-  ModalSubmitInteraction,
+  FileUploadBuilder,
+  LabelBuilder,
+  MessageFlags,
+  type ModalSubmitInteraction,
+  StringSelectMenuBuilder,
+  TextDisplayBuilder,
   TextInputBuilder,
   TextInputStyle,
 } from 'discord.js';
-import { DiscordBot } from '@client/discord.bot';
 
 export const modal: IModal = {
   customId: 'modalTemplate',
   title: 'Modal Template',
   developer: false,
-  ephemeral: false,
+  ephemeral: true,
   components: [
-    new ActionRowBuilder<TextInputBuilder>().addComponents(
-      new TextInputBuilder()
-        .setCustomId('name')
-        .setLabel('Name')
-        .setRequired(true)
-        .setPlaceholder('Modal')
-        .setMinLength(1)
-        .setMaxLength(25)
-        .setStyle(TextInputStyle.Short),
-    ),
-    new ActionRowBuilder<TextInputBuilder>().addComponents(
-      new TextInputBuilder()
-        .setCustomId('description')
-        .setLabel('Description')
-        .setRequired(false)
-        .setPlaceholder('Description')
-        .setMinLength(1)
-        .setMaxLength(255)
-        .setStyle(TextInputStyle.Paragraph),
-    ),
+    new TextDisplayBuilder().setContent('Fill in the form below.'),
+    new LabelBuilder()
+      .setLabel('Name')
+      .setTextInputComponent(
+        new TextInputBuilder()
+          .setCustomId('name')
+          .setRequired(true)
+          .setPlaceholder('Modal')
+          .setMinLength(1)
+          .setMaxLength(25)
+          .setStyle(TextInputStyle.Short),
+      ),
+    new LabelBuilder()
+      .setLabel('Description')
+      .setDescription('Optional')
+      .setTextInputComponent(
+        new TextInputBuilder()
+          .setCustomId('description')
+          .setRequired(false)
+          .setMaxLength(255)
+          .setStyle(TextInputStyle.Paragraph),
+      ),
+    new LabelBuilder()
+      .setLabel('Category')
+      .setStringSelectMenuComponent(
+        new StringSelectMenuBuilder()
+          .setCustomId('category')
+          .addOptions(
+            { label: 'Bug', value: 'bug' },
+            { label: 'Suggestion', value: 'suggestion' },
+          ),
+      ),
+    new LabelBuilder()
+      .setLabel('Attachment')
+      .setFileUploadComponent(
+        new FileUploadBuilder().setCustomId('file').setRequired(false),
+      ),
   ],
-  execute: async function (
+  execute: async (
     bot: DiscordBot,
     interaction: ModalSubmitInteraction,
-  ): Promise<void> {
+  ): Promise<void> => {
+    const { fields } = interaction;
+    const files = fields.getUploadedFiles('file');
     await interaction.reply({
-      content: `Name: ${interaction.fields.getTextInputValue(
-        'name',
-      )}\nDescription: ${interaction.fields.getTextInputValue('description')}`,
+      content: [
+        `Name: ${fields.getTextInputValue('name')}`,
+        `Description: ${fields.getTextInputValue('description') || '-'}`,
+        `Category: ${fields.getStringSelectValues('category').join(', ')}`,
+        `Files: ${files?.map((file) => file.name).join(', ') || '-'}`,
+      ].join('\n'),
+      flags: modal.ephemeral ? MessageFlags.Ephemeral : undefined,
     });
-    return;
   },
 };

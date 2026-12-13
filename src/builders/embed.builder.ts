@@ -1,10 +1,10 @@
-import { DiscordBot } from '@/client/discord.bot';
 import {
-  ColorResolvable,
+  type ColorResolvable,
   EmbedBuilder as DiscordEmbedBuilder,
-  EmbedData,
-  EmbedField,
+  type EmbedData,
+  type EmbedField,
 } from 'discord.js';
+import { DiscordBot } from '@/client/discord.bot';
 
 interface PaginationOptions {
   items: EmbedField[];
@@ -20,7 +20,7 @@ export class EmbedBuilder extends DiscordEmbedBuilder {
     super(data);
 
     this.setFooter({
-      text: this.client.currentUsedCommand.name,
+      text: this.client.currentUsedCommand?.name ?? '',
       iconURL: this.client.getAvatarURL(),
     });
 
@@ -50,7 +50,7 @@ export class EmbedBuilder extends DiscordEmbedBuilder {
 
     this.setFields(paginatedItems);
     this.setFooter({
-      text: `Page ${currentPage} / ${Math.ceil(items.length / itemsPerPage)} | ${this.client.currentUsedCommand.name}`,
+      text: `Page ${currentPage} / ${Math.ceil(items.length / itemsPerPage)} | ${this.client.currentUsedCommand?.name ?? ''}`,
       iconURL: this.client.getAvatarURL(),
     });
   }

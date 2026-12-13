@@ -1,7 +1,9 @@
-import { ChatInputCommandInteraction, MessageFlags } from 'discord.js';
-import { DiscordBot } from '@client/discord.bot';
+import type { DiscordBot } from '@client/discord.bot';
+import { guardCommand } from '@utils/command.guard';
+import { replyEphemeral } from '@utils/reply';
+import type { ChatInputCommandInteraction } from 'discord.js';
 
-export const event = {
+export const event: IEvent = {
   name: 'chatInputInteractionCreate',
   once: false,
   execute: async (
@@ -32,42 +34,16 @@ export const event = {
         )
       : [];
 
-    if (!command) {
-      const replyContent = 'This command does not exist or is outdated.';
-      if (interaction.replied || interaction.deferred) {
-        await interaction.followUp({ content: replyContent, ephemeral: true });
-      } else {
-        await interaction.reply({ content: replyContent, ephemeral: true });
-      }
-      return;
-    }
-
-    if (command.developer && !bot.isDeveloper(interaction.user.id)) {
-      const replyContent = 'You do not have access to this command.';
-      if (interaction.replied || interaction.deferred) {
-        await interaction.followUp({ content: replyContent, ephemeral: true });
-      } else {
-        await interaction.reply({ content: replyContent, ephemeral: true });
-      }
-      return;
-    }
+    if (!(await guardCommand(bot, interaction, command))) return;
 
     try {
       await command.execute(bot, interaction, args);
     } catch (error) {
-      console.error(error);
-      const replyContent = 'There was an error while executing this command!';
-      if (interaction.replied || interaction.deferred) {
-        await interaction.followUp({
-          content: replyContent,
-          flags: MessageFlags.Ephemeral,
-        });
-      } else {
-        await interaction.reply({
-          content: replyContent,
-          flags: MessageFlags.Ephemeral,
-        });
-      }
+      bot.logger.error(error);
+      await replyEphemeral(
+        interaction,
+        'There was an error while executing this command!',
+      );
     }
   },
 };
