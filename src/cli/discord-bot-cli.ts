@@ -1,15 +1,16 @@
 #!/usr/bin/env node
 
+import * as fs from 'node:fs';
+import * as path from 'node:path';
 import { Command } from 'commander';
 import inquirer from 'inquirer';
-import * as fs from 'fs';
-import * as path from 'path';
+
 const program = new Command();
 
 program
   .name('discord-bot-cli')
   .description('CLI to create commands and other stuffs for the discord bot')
-  .version('1.0.0');
+  .version('2.0.0');
 
 // Command to generate a new command
 program
@@ -27,7 +28,7 @@ program
 
     const answers = await inquirer.prompt([
       {
-        type: 'list',
+        type: 'select',
         name: 'folder',
         message: 'Choose the folder for the new command:',
         choices: [...folders, 'Create new folder'],
@@ -58,32 +59,15 @@ program
         type: 'checkbox',
         name: 'flags',
         message: 'Select the flags for the command:',
+        // Only these flags are accepted when replying to an interaction
         choices: [
-          { name: 'Crossposted', value: 'MessageFlags.Crossposted' },
-          { name: 'IsCrosspost', value: 'MessageFlags.IsCrosspost' },
-          { name: 'SuppressEmbeds', value: 'MessageFlags.SuppressEmbeds' },
-          {
-            name: 'SourceMessageDeleted',
-            value: 'MessageFlags.SourceMessageDeleted',
-          },
-          { name: 'Urgent', value: 'MessageFlags.Urgent' },
-          { name: 'HasThread', value: 'MessageFlags.HasThread' },
           { name: 'Ephemeral', value: 'MessageFlags.Ephemeral' },
-          { name: 'Loading', value: 'MessageFlags.Loading' },
-          {
-            name: 'FailedToMentionSomeRolesInThread',
-            value: 'MessageFlags.FailedToMentionSomeRolesInThread',
-          },
-          {
-            name: 'ShouldShowLinkNotDiscordWarning',
-            value: 'MessageFlags.ShouldShowLinkNotDiscordWarning',
-          },
+          { name: 'SuppressEmbeds', value: 'MessageFlags.SuppressEmbeds' },
           {
             name: 'SuppressNotifications',
             value: 'MessageFlags.SuppressNotifications',
           },
-          { name: 'IsVoiceMessage', value: 'MessageFlags.IsVoiceMessage' },
-          { name: 'HasSnapshot', value: 'MessageFlags.HasSnapshot' },
+          { name: 'IsComponentsV2', value: 'MessageFlags.IsComponentsV2' },
         ],
       },
       {
@@ -114,7 +98,7 @@ program
           default: false,
         },
         {
-          type: 'list',
+          type: 'select',
           name: 'type',
           message: 'Choose the option type:',
           choices: [
@@ -190,23 +174,23 @@ import { OptionBuilder } from '@/builders/option.builder';
 import { DiscordBot } from '@client/discord.bot';
 
 export const command: ICommandFile = {
-  name: '${answers.name}',
-  description: '${answers.description}',
+  name: ${JSON.stringify(answers.name)},
+  description: ${JSON.stringify(answers.description)},
   options: [
     ${options
       .map(
         (opt) => `
     new OptionBuilder()
-      .setName('${opt.name}')
-      .setDescription('${opt.description}')
+      .setName(${JSON.stringify(opt.name)})
+      .setDescription(${JSON.stringify(opt.description)})
       .setRequired(${opt.required})
       .setType(ApplicationCommandOptionType.${opt.type})
       ${opt.choices
         .map(
           (choice) => `
       .addChoice({
-        name: '${choice.name}',
-        value: '${choice.value}',
+        name: ${JSON.stringify(choice.name)},
+        value: ${['Integer', 'Number'].includes(opt.type) ? Number(choice.value) : JSON.stringify(choice.value)},
       })`,
         )
         .join('')}
@@ -251,9 +235,10 @@ program
     const envPath = path.resolve(__dirname, '../../.env');
 
     const envContent = `BOT_TOKEN="${answers.botToken}"
-DEVS_ID="${answers.discordId}""`;
+DEVS_ID="${answers.discordId}"\n`;
 
     fs.writeFileSync(envPath, envContent);
+    console.log(`Configuration saved to ${envPath}`);
   });
 
 program.parse(process.argv);

@@ -1,13 +1,13 @@
+import type { DiscordBot } from '@client/discord.bot';
 import {
-  ChatInputCommandInteraction,
+  ActionRowBuilder,
+  ButtonStyle,
+  type ChatInputCommandInteraction,
   Colors,
   MessageFlags,
-  ButtonStyle,
-  ActionRowBuilder,
 } from 'discord.js';
-import { DiscordBot } from '@client/discord.bot';
-import { EmbedBuilder } from '@/builders/embed.builder';
 import { ButtonBuilder } from '@/builders/button.builder';
+import { EmbedBuilder } from '@/builders/embed.builder';
 import { StringSelectMenuBuilder } from '@/builders/select-menu.builder';
 
 export const command: ICommandFile = {
@@ -15,11 +15,11 @@ export const command: ICommandFile = {
   description: 'Select Command example',
   developer: false,
   flags: MessageFlags.Ephemeral,
-  execute: async function (
+  execute: async (
     bot: DiscordBot,
     interaction: ChatInputCommandInteraction,
     args: IInteractionArg[],
-  ): Promise<void> {
+  ): Promise<void> => {
     const items = [
       { name: 'Item 1', value: 'Description 1', inline: true },
       { name: 'Item 2', value: 'Description 2', inline: true },

@@ -1,4 +1,4 @@
-import { ApplicationCommandOptionType } from 'discord.js';
+import { ApplicationCommandOptionType, type LocalizationMap } from 'discord.js';
 
 export class OptionBuilder {
   private option: ICommandOption;
@@ -24,6 +24,19 @@ export class OptionBuilder {
     return this;
   }
 
+  /** e.g. `{ fr: 'fruit' }` - see the Locale enum of discord.js */
+  public setNameLocalizations(names: LocalizationMap): OptionBuilder {
+    this.option.name_localizations = names;
+    return this;
+  }
+
+  public setDescriptionLocalizations(
+    descriptions: LocalizationMap,
+  ): OptionBuilder {
+    this.option.description_localizations = descriptions;
+    return this;
+  }
+
   public setType(type: ApplicationCommandOptionType): OptionBuilder {
     this.option.type = type;
     return this;
@@ -31,6 +44,12 @@ export class OptionBuilder {
 
   public setRequired(required: boolean): OptionBuilder {
     this.option.required = required;
+    return this;
+  }
+
+  /** Handle suggestions in the command file's `autocomplete` function (incompatible with choices) */
+  public setAutocomplete(autocomplete: boolean): OptionBuilder {
+    this.option.autocomplete = autocomplete;
     return this;
   }
 
@@ -54,6 +73,9 @@ export class OptionBuilder {
       delete this.option.required;
       delete this.option.choices;
     }
+    // Discord rejects `choices` (even empty) alongside autocomplete
+    if (!this.option.choices?.length) delete this.option.choices;
+    if (!this.option.options?.length) delete this.option.options;
     return this.option;
   }
 }

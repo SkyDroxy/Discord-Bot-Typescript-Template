@@ -1,25 +1,18 @@
-import {
-  StringSelectMenuBuilder as DiscordStringSelectMenuBuilder,
-  StringSelectMenuInteraction,
-  MentionableSelectMenuBuilder as DiscordMentionableSelectMenuBuilder,
-  MentionableSelectMenuInteraction,
-  ChannelSelectMenuBuilder as DiscordChannelSelectMenuBuilder,
-  ChannelSelectMenuInteraction,
-  UserSelectMenuBuilder as DiscordUserSelectMenuBuilder,
-  UserSelectMenuInteraction,
-  RoleSelectMenuBuilder as DiscordRoleSelectMenuBuilder,
-  RoleSelectMenuInteraction,
-} from 'discord.js';
 import { DiscordBot } from '@client/discord.bot';
+import {
+  type ChannelSelectMenuInteraction,
+  ChannelSelectMenuBuilder as DiscordChannelSelectMenuBuilder,
+  MentionableSelectMenuBuilder as DiscordMentionableSelectMenuBuilder,
+  RoleSelectMenuBuilder as DiscordRoleSelectMenuBuilder,
+  StringSelectMenuBuilder as DiscordStringSelectMenuBuilder,
+  UserSelectMenuBuilder as DiscordUserSelectMenuBuilder,
+  type MentionableSelectMenuInteraction,
+  type RoleSelectMenuInteraction,
+  type StringSelectMenuInteraction,
+  type UserSelectMenuInteraction,
+} from 'discord.js';
 
 export class StringSelectMenuBuilder extends DiscordStringSelectMenuBuilder {
-  private actionId: string;
-
-  constructor() {
-    super();
-    this.actionId = '';
-  }
-
   public setAction(
     actionId: string,
     action: (
@@ -27,7 +20,6 @@ export class StringSelectMenuBuilder extends DiscordStringSelectMenuBuilder {
       interaction: StringSelectMenuInteraction,
     ) => Promise<void>,
   ): this {
-    this.actionId = actionId;
     this.setCustomId(actionId);
     DiscordBot.getInstance().selectMenuActions.set(actionId, {
       execute: action,
@@ -37,13 +29,6 @@ export class StringSelectMenuBuilder extends DiscordStringSelectMenuBuilder {
 }
 
 export class UserSelectMenuBuilder extends DiscordUserSelectMenuBuilder {
-  private actionId: string;
-
-  constructor() {
-    super();
-    this.actionId = '';
-  }
-
   public setAction(
     actionId: string,
     action: (
@@ -51,7 +36,6 @@ export class UserSelectMenuBuilder extends DiscordUserSelectMenuBuilder {
       interaction: UserSelectMenuInteraction,
     ) => Promise<void>,
   ): this {
-    this.actionId = actionId;
     this.setCustomId(actionId);
     DiscordBot.getInstance().selectMenuActions.set(actionId, {
       execute: action,
@@ -61,13 +45,6 @@ export class UserSelectMenuBuilder extends DiscordUserSelectMenuBuilder {
 }
 
 export class RoleSelectMenuBuilder extends DiscordRoleSelectMenuBuilder {
-  private actionId: string;
-
-  constructor() {
-    super();
-    this.actionId = '';
-  }
-
   public setAction(
     actionId: string,
     action: (
@@ -75,7 +52,6 @@ export class RoleSelectMenuBuilder extends DiscordRoleSelectMenuBuilder {
       interaction: RoleSelectMenuInteraction,
     ) => Promise<void>,
   ): this {
-    this.actionId = actionId;
     this.setCustomId(actionId);
     DiscordBot.getInstance().selectMenuActions.set(actionId, {
       execute: action,
@@ -85,13 +61,6 @@ export class RoleSelectMenuBuilder extends DiscordRoleSelectMenuBuilder {
 }
 
 export class ChannelSelectMenuBuilder extends DiscordChannelSelectMenuBuilder {
-  private actionId: string;
-
-  constructor() {
-    super();
-    this.actionId = '';
-  }
-
   public setAction(
     actionId: string,
     action: (
@@ -99,7 +68,6 @@ export class ChannelSelectMenuBuilder extends DiscordChannelSelectMenuBuilder {
       interaction: ChannelSelectMenuInteraction,
     ) => Promise<void>,
   ): this {
-    this.actionId = actionId;
     this.setCustomId(actionId);
     DiscordBot.getInstance().selectMenuActions.set(actionId, {
       execute: action,
@@ -109,13 +77,6 @@ export class ChannelSelectMenuBuilder extends DiscordChannelSelectMenuBuilder {
 }
 
 export class MentionableSelectMenuBuilder extends DiscordMentionableSelectMenuBuilder {
-  private actionId: string;
-
-  constructor() {
-    super();
-    this.actionId = '';
-  }
-
   public setAction(
     actionId: string,
     action: (
@@ -123,7 +84,6 @@ export class MentionableSelectMenuBuilder extends DiscordMentionableSelectMenuBu
       interaction: MentionableSelectMenuInteraction,
     ) => Promise<void>,
   ): this {
-    this.actionId = actionId;
     this.setCustomId(actionId);
     DiscordBot.getInstance().selectMenuActions.set(actionId, {
       execute: action,

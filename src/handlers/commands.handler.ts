@@ -1,62 +1,83 @@
-import { DiscordBot } from '@client/discord.bot';
+import type { DiscordBot } from '@client/discord.bot';
+import { loadFiles } from '@utils/files.loader';
 import Table from 'cli-table3';
 import {
   ApplicationCommandOptionType,
   ApplicationCommandType,
-  Routes,
+  Collection,
 } from 'discord.js';
-import { loadFiles } from '@utils/files.loader';
 import { CommandBuilder } from '../builders/command.builder';
 
-export async function handleCommands(bot: DiscordBot) {
-  bot.commands.clear();
+export interface BuiltCommands {
+  /** Command files keyed by full name ("example autocomplete") */
+  files: Collection<string, ICommandFile>;
+  /** Payload for the Discord API (PUT application commands) */
+  body: object[];
+  table: string;
+}
 
+/** Turns a command file into a subcommand option, with its translations. */
+function toSubCommand(name: string, file: ICommandFile): ICommandOption {
+  return {
+    name,
+    description: file.description,
+    options: file.options,
+    type: ApplicationCommandOptionType.Subcommand,
+    name_localizations: file.nameLocalizations,
+    description_localizations: file.descriptionLocalizations,
+  };
+}
+
+/** Loads every command file (folder relative to src/) and builds the API payload. */
+export async function buildCommands(
+  directory = 'commands',
+): Promise<BuiltCommands> {
+  const files = new Collection<string, ICommandFile>();
+  const builders = new Map<string, CommandBuilder>();
   const table = new Table({
     head: ['Status', 'Command', 'Type'],
     colWidths: [10, 30, 10],
   });
-  var files = await loadFiles('commands');
 
-  var commandsArr = [];
-  var commandsCollection: Map<string, CommandBuilder> = new Map<
-    string,
-    CommandBuilder
-  >();
+  const modules = await Promise.all(
+    (await loadFiles(directory)).map((file) => import(file)),
+  );
 
-  async function processFile(file: string) {
-    const commandModule = await import(file);
+  for (const commandModule of modules) {
     const commandFile: ICommandFile = commandModule.command;
+    if (!commandFile?.name) continue;
 
-    if (!commandFile || commandFile.name === '') {
-      return;
+    if (files.has(commandFile.name)) {
+      throw new Error(`Duplicate command name: "${commandFile.name}"`);
+    }
+    files.set(commandFile.name, commandFile);
+    table.push(['✅', commandFile.name, commandFile.type ?? 1]);
+
+    // Context menu names can contain spaces: the full name is the key
+    if (
+      commandFile.type === ApplicationCommandType.User ||
+      commandFile.type === ApplicationCommandType.Message
+    ) {
+      builders.set(
+        commandFile.name,
+        new CommandBuilder()
+          .setName(commandFile.name)
+          .setType(commandFile.type)
+          .setSettings(commandFile)
+          .setLocalizations(commandFile.nameLocalizations),
+      );
+      continue;
     }
 
     const [mainCommand, subCommandGroup, subCommand] = commandFile.name
       .split(' ')
       .map((element) => element.trim());
+    const existing = builders.get(mainCommand);
     const command =
-      commandsCollection.has(mainCommand) &&
-      commandsCollection.get(mainCommand).getType() !==
-        ApplicationCommandType.User
-        ? commandsCollection.get(mainCommand)
-        : new CommandBuilder();
-
-    table.push([
-      '✅',
-      commandFile.name,
-      commandFile.type ? commandFile.type : 1,
-    ]);
-
-    if (commandFile.type === ApplicationCommandType.User) {
-      command.setName(commandFile.name).setType(ApplicationCommandType.User);
-      commandsCollection.set(mainCommand, command);
-      bot.commands.set(commandFile.name, commandFile);
-      return;
-    }
-
-    command.setName(mainCommand);
-
-    command.setDescription(mainCommand);
+      existing?.getType() === ApplicationCommandType.ChatInput
+        ? existing
+        : new CommandBuilder().setName(mainCommand).setDescription(mainCommand);
+    command.setSettings(commandFile);
 
     if (subCommandGroup && subCommand) {
       if (!command.hasSubCommandGroup(subCommandGroup)) {
@@ -64,57 +85,37 @@ export async function handleCommands(bot: DiscordBot) {
           name: subCommandGroup,
           description: subCommandGroup,
           type: ApplicationCommandOptionType.SubcommandGroup,
-          options: [
-            {
-              name: subCommand,
-              description: commandFile.description,
-              options: commandFile.options,
-              type: ApplicationCommandOptionType.Subcommand,
-            },
-          ],
-        });
-      } else {
-        command.getSubCommandGroup(subCommandGroup).options.push({
-          name: subCommand,
-          description: commandFile.description,
-          options: commandFile.options,
-          type: ApplicationCommandOptionType.Subcommand,
+          options: [],
         });
       }
+      command
+        .getSubCommandGroup(subCommandGroup)
+        .options.push(toSubCommand(subCommand, commandFile));
     } else if (subCommandGroup) {
-      command.addOption({
-        name: subCommandGroup,
-        description: commandFile.description,
-        type: ApplicationCommandOptionType.Subcommand,
-        options: commandFile.options,
-      });
-    } else if (mainCommand) {
-      command.setOptions(commandFile.options);
-      command.setDescription(commandFile.description);
+      command.addOption(toSubCommand(subCommandGroup, commandFile));
+    } else {
+      command
+        .setOptions(commandFile.options ?? [])
+        .setDescription(commandFile.description)
+        .setLocalizations(
+          commandFile.nameLocalizations,
+          commandFile.descriptionLocalizations,
+        );
     }
 
-    commandsCollection.set(mainCommand, command);
-    bot.commands.set(commandFile.name, commandFile);
+    builders.set(mainCommand, command);
   }
 
-  await Promise.all(files.map(processFile));
+  return {
+    files,
+    body: [...builders.values()].map((builder) => builder.toJSON()),
+    table: table.toString(),
+  };
+}
 
-  for (const command of commandsCollection) {
-    commandsArr.push(command[1].toJSON());
-  }
-
-  try {
-    bot.logger.info('Started refreshing application (/) commands.');
-    await bot.restRequest.put(
-      Routes.applicationCommands(bot.getIdentifier()!),
-      {
-        body: commandsArr,
-      },
-    );
-    bot.logger.log(table.toString());
-    bot.logger.success('Successfully reloaded application (/) commands.');
-  } catch (error) {
-    bot.logger.error(error);
-  }
-  return;
+/** Loads the commands into the bot. Registering them with Discord is `npm run deploy`. */
+export async function handleCommands(bot: DiscordBot) {
+  const { files, table } = await buildCommands();
+  bot.commands = files;
+  bot.logger.log(table);
 }

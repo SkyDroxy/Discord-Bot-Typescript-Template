@@ -1,10 +1,10 @@
+import type { DiscordBot } from '@client/discord.bot';
 import {
   ApplicationCommandOptionType,
-  ChatInputCommandInteraction,
+  type ChatInputCommandInteraction,
   MessageFlags,
 } from 'discord.js';
 import { OptionBuilder } from '@/builders/option.builder';
-import { DiscordBot } from '@client/discord.bot';
 
 export const command: ICommandFile = {
   name: 'test command',
@@ -33,11 +33,11 @@ export const command: ICommandFile = {
   ],
   developer: true,
   flags: MessageFlags.Ephemeral,
-  execute: async function (
+  execute: async (
     bot: DiscordBot,
     interaction: ChatInputCommandInteraction,
     args: IInteractionArg[],
-  ): Promise<void> {
+  ): Promise<void> => {
     await interaction.reply({ content: 'Test!', flags: command.flags });
     return;
   },

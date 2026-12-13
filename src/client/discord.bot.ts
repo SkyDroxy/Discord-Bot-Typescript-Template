@@ -1,29 +1,22 @@
-import { consola, ConsolaInstance } from 'consola';
+import { type ConsolaInstance, consola } from 'consola';
 import {
+  type AnySelectMenuInteraction,
+  type ButtonInteraction,
   Client,
-  ClientOptions,
+  type ClientOptions,
   Collection,
-  REST,
-  ModalBuilder,
-  User,
-  ButtonInteraction,
-  AnySelectMenuInteraction,
+  type ModalBuilder,
+  type User,
 } from 'discord.js';
+import { getEnv } from '@/config/env';
 import { handleCommands } from '@/handlers/commands.handler';
 import { handleEvents } from '@/handlers/events.handler';
 import { handleModals } from '@/handlers/modals.handler';
-import * as dotenv from 'dotenv';
-
-dotenv.config();
-dotenv.config({ path: `.env.local`, override: true });
 
 export class DiscordBot extends Client {
   private static instance: DiscordBot;
   logger: ConsolaInstance = consola;
   logged: boolean = false;
-  restRequest = new REST({ version: '10' }).setToken(
-    process.env.BOT_TOKEN ?? '',
-  );
   events: Collection<string, IEvent> = new Collection();
   commands: Collection<string, ICommandFile> = new Collection();
   modals: Collection<string, { builder: ModalBuilder; file: IModal }> =
@@ -64,14 +57,16 @@ export class DiscordBot extends Client {
   }
 
   public async start() {
+    getEnv(); // fail fast on a bad .env, before loading anything
     this.logger.info(`Bot starting..`);
 
-    await this.login(process.env.BOT_TOKEN);
-    this.logger.success(`Bot Started!`);
-    this.logged = true;
-
+    // Events are registered before login so `clientReady` is never missed
     this.logger.info(`Loading events..`);
     await handleEvents(this);
+
+    await this.login(getEnv().botToken);
+    this.logger.success(`Bot Started!`);
+    this.logged = true;
 
     this.logger.info(`Loading commands..`);
     await handleCommands(this);
@@ -82,9 +77,9 @@ export class DiscordBot extends Client {
     this.logger.success('Everything is ready!');
   }
 
-  public stop() {
-    this.logger.info('Destroying Economy Bot..');
-    this.destroy();
+  public async stop() {
+    this.logger.info('Destroying bot..');
+    await this.destroy();
     this.logged = false;
   }
 
@@ -94,10 +89,6 @@ export class DiscordBot extends Client {
 
   public getAvatarURL(): string | null | undefined {
     return this.user?.displayAvatarURL();
-  }
-
-  public getDiscriminator(): string | undefined {
-    return this.user?.discriminator;
   }
 
   public getUsername(): string | undefined {
@@ -113,6 +104,6 @@ export class DiscordBot extends Client {
   }
 
   public isDeveloper(userId: string): boolean {
-    return process.env.DEVS_ID!.split(',').includes(userId);
+    return getEnv().devIds.includes(userId);
   }
 }

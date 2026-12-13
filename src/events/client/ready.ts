@@ -1,10 +1,10 @@
-import { DiscordBot } from '@client/discord.bot';
+import type { DiscordBot } from '@client/discord.bot';
+import { type Client, Events } from 'discord.js';
 
 export const event: IEvent = {
-  name: 'ready',
+  name: Events.ClientReady,
   once: true,
-  execute: async function (bot: DiscordBot): Promise<void> {
-    bot.logger.success('Bot is ready!');
-    return;
+  execute: async (bot: DiscordBot, client: Client<true>): Promise<void> => {
+    bot.logger.success(`Logged in as ${client.user.tag}`);
   },
 };

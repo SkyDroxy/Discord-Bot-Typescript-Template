@@ -1,10 +1,5 @@
-import {
-  ApplicationCommandOptionType,
-  ChatInputCommandInteraction,
-  MessageFlags,
-} from 'discord.js';
-import { OptionBuilder } from '@/builders/option.builder';
-import { DiscordBot } from '@client/discord.bot';
+import type { DiscordBot } from '@client/discord.bot';
+import { type ChatInputCommandInteraction, MessageFlags } from 'discord.js';
 
 export const command: ICommandFile = {
   name: 'test modal',
@@ -12,11 +7,11 @@ export const command: ICommandFile = {
   options: [],
   developer: true,
   flags: MessageFlags.Ephemeral,
-  execute: async function (
+  execute: async (
     bot: DiscordBot,
     interaction: ChatInputCommandInteraction,
     args: IInteractionArg[],
-  ): Promise<void> {
+  ): Promise<void> => {
     await interaction.showModal(bot.modals.get('modalTemplate').builder);
     return;
   },

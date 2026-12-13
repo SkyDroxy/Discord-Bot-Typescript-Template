@@ -1,15 +1,23 @@
-import { ClientOptions, GatewayIntentBits } from 'discord.js';
 import { DiscordBot } from '@client/discord.bot';
+import { type ClientOptions, GatewayIntentBits } from 'discord.js';
 
-// Initialisation du bot
 const botOptions: ClientOptions = {
-  intents: [
-    GatewayIntentBits.Guilds,
-    GatewayIntentBits.MessageContent,
-    GatewayIntentBits.GuildMembers,
-    GatewayIntentBits.GuildPresences,
-  ],
+  // Slash commands only need Guilds. Privileged intents (GuildMembers,
+  // GuildPresences, MessageContent) must also be enabled in the Developer Portal.
+  intents: [GatewayIntentBits.Guilds],
 };
 
 const bot = DiscordBot.getInstance(botOptions);
-bot.start();
+
+const shutdown = async () => {
+  await bot.stop();
+  process.exit(0);
+};
+process.once('SIGINT', shutdown);
+process.once('SIGTERM', shutdown);
+
+bot.start().catch(async (error) => {
+  bot.logger.error(error);
+  await bot.destroy();
+  process.exitCode = 1;
+});
