@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.0.1 (2026-12-14)
+
+### 🐛 Fixed
+
+- **Buttons and select menus handled by a collector** no longer get "Action not found.": the global handlers answered every component without a registered action first, so the collector of the command could not answer and Discord showed "The application did not respond". Unregistered components are now left to collectors; if nothing answers within 2 seconds (collector ended, bot restarted), the user is told the menu expired (`expireUnlessHandled` in `src/utils/reply.ts`).
+- Component clicks are logged at `debug` level instead of `info`.
+
 ## 2.0.0 (2026-12-13)
 
 A full refresh of the template: current tooling, every recent discord.js feature, and what a modern starter is expected to ship (deploy script, validated config, cooldowns, tests, CI, Docker).
