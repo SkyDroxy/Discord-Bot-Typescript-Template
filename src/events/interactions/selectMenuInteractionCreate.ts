@@ -1,15 +1,16 @@
 import type { DiscordBot } from '@client/discord.bot';
-import { replyEphemeral } from '@utils/reply';
+import { expireUnlessHandled, replyEphemeral } from '@utils/reply';
 import type { AnySelectMenuInteraction } from 'discord.js';
 
 export const event: IEvent = {
   name: 'selectMenuInteractionCreate',
   once: false,
   execute: async (bot: DiscordBot, interaction: AnySelectMenuInteraction) => {
-    bot.logger.info(`Select menu ${interaction.customId} selected`);
+    bot.logger.debug(`Select menu ${interaction.customId} selected`);
 
     const action = bot.selectMenuActions.get(interaction.customId);
-    if (!action) return await replyEphemeral(interaction, 'Action not found.');
+    // Not registered: a collector of the command may answer it.
+    if (!action) return expireUnlessHandled(interaction);
 
     bot.currentUser = interaction.user;
 

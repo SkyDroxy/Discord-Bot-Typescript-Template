@@ -1,15 +1,16 @@
 import type { DiscordBot } from '@client/discord.bot';
-import { replyEphemeral } from '@utils/reply';
+import { expireUnlessHandled, replyEphemeral } from '@utils/reply';
 import type { ButtonInteraction } from 'discord.js';
 
 export const event: IEvent = {
   name: 'buttonInteractionCreate',
   once: false,
   execute: async (bot: DiscordBot, interaction: ButtonInteraction) => {
-    bot.logger.info(`Button ${interaction.customId} clicked`);
+    bot.logger.debug(`Button ${interaction.customId} clicked`);
 
     const action = bot.buttonActions.get(interaction.customId);
-    if (!action) return await replyEphemeral(interaction, 'Action not found.');
+    // Not registered: a collector of the command may answer it.
+    if (!action) return expireUnlessHandled(interaction);
 
     bot.currentUser = interaction.user;
 
