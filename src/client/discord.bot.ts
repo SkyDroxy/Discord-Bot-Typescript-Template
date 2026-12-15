@@ -6,12 +6,15 @@ import {
   type ClientOptions,
   Collection,
   type ModalBuilder,
-  type User,
+  type ModalSubmitInteraction,
 } from 'discord.js';
 import { getEnv } from '@/config/env';
 import { handleCommands } from '@/handlers/commands.handler';
 import { handleEvents } from '@/handlers/events.handler';
 import { handleModals } from '@/handlers/modals.handler';
+import { findByPrefix } from '@/utils/prefix';
+
+type Handler<I> = (bot: DiscordBot, interaction: I) => Promise<void>;
 
 export class DiscordBot extends Client {
   private static instance: DiscordBot;
@@ -39,8 +42,15 @@ export class DiscordBot extends Client {
       ) => Promise<void>;
     }
   > = new Collection();
-  currentUser: User | null = null;
-  currentUsedCommand: ICommand | null = null;
+  /**
+   * Persistent components whose custom id carries data (`ticket:close:<id>`): looked up by
+   * prefix after the exact ids, so they keep working after a restart.
+   */
+  buttonPrefixes = new Map<string, Handler<ButtonInteraction>>();
+  selectMenuPrefixes = new Map<string, Handler<AnySelectMenuInteraction>>();
+  modalPrefixes = new Map<string, Handler<ModalSubmitInteraction>>();
+  /** Resolves once API_URL answers /health (src/api/client.ts); resolved when there is no API. */
+  apiReady: Promise<void> = Promise.resolve();
 
   private constructor(options: ClientOptions) {
     super(options);
@@ -81,6 +91,47 @@ export class DiscordBot extends Client {
     this.logger.info('Destroying bot..');
     await this.destroy();
     this.logged = false;
+  }
+
+  /** e.g. `registerButtonPrefix('ticket:close:', handler)`, from a module loaded at startup. */
+  public registerButtonPrefix(
+    prefix: string,
+    execute: Handler<ButtonInteraction>,
+  ) {
+    this.buttonPrefixes.set(prefix, execute);
+  }
+
+  public registerSelectMenuPrefix(
+    prefix: string,
+    execute: Handler<AnySelectMenuInteraction>,
+  ) {
+    this.selectMenuPrefixes.set(prefix, execute);
+  }
+
+  /** For modals built on the fly (`showModal` with a custom id such as `refuse:<id>`). */
+  public registerModalPrefix(
+    prefix: string,
+    execute: Handler<ModalSubmitInteraction>,
+  ) {
+    this.modalPrefixes.set(prefix, execute);
+  }
+
+  public findButtonAction(
+    customId: string,
+  ): Handler<ButtonInteraction> | undefined {
+    return (
+      this.buttonActions.get(customId)?.execute ??
+      findByPrefix(this.buttonPrefixes, customId)
+    );
+  }
+
+  public findSelectMenuAction(
+    customId: string,
+  ): Handler<AnySelectMenuInteraction> | undefined {
+    return (
+      this.selectMenuActions.get(customId)?.execute ??
+      findByPrefix(this.selectMenuPrefixes, customId)
+    );
   }
 
   public getIdentifier(): string | undefined {

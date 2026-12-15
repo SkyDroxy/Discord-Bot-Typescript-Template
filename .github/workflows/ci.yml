@@ -4,6 +4,8 @@ on:
   push:
     branches: [main]
   pull_request:
+  # Called by image.yml before it builds the image.
+  workflow_call:
 
 jobs:
   check:
@@ -13,8 +15,8 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: 24
-      # No lockfile is committed (the template supports npm, yarn and pnpm)
-      - run: npm install
+      # package-lock.json is committed: the image is built from the same versions.
+      - run: npm ci
       - run: npm run typecheck
       - run: npm run lint
       - run: npm test

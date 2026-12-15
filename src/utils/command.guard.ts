@@ -1,5 +1,6 @@
 import type { DiscordBot } from '@client/discord.bot';
 import type { RepliableInteraction } from 'discord.js';
+import { messages } from '@/config/messages';
 import { checkCooldown } from './cooldown';
 import { replyEphemeral } from './reply';
 
@@ -10,19 +11,13 @@ export async function guardCommand(
   command: ICommandFile | undefined,
 ): Promise<boolean> {
   if (!command) {
-    await replyEphemeral(
-      interaction,
-      'This command does not exist or is outdated.',
-    );
+    await replyEphemeral(interaction, messages.commandUnknown);
     return false;
   }
 
   const isDeveloper = bot.isDeveloper(interaction.user.id);
   if (command.developer && !isDeveloper) {
-    await replyEphemeral(
-      interaction,
-      'You do not have access to this command.',
-    );
+    await replyEphemeral(interaction, messages.commandForbidden);
     return false;
   }
 
@@ -33,10 +28,7 @@ export async function guardCommand(
     );
     if (left) {
       const until = Math.floor(Date.now() / 1000) + left;
-      await replyEphemeral(
-        interaction,
-        `You can use this command again <t:${until}:R>.`,
-      );
+      await replyEphemeral(interaction, messages.cooldown(until));
       return false;
     }
   }

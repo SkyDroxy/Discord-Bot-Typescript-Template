@@ -53,6 +53,28 @@ export class OptionBuilder {
     return this;
   }
 
+  /** Integer and Number options: smallest and largest value accepted by Discord */
+  public setMinValue(min: number): OptionBuilder {
+    this.option.min_value = min;
+    return this;
+  }
+
+  public setMaxValue(max: number): OptionBuilder {
+    this.option.max_value = max;
+    return this;
+  }
+
+  /** String options: length limits (0 to 6000) */
+  public setMinLength(min: number): OptionBuilder {
+    this.option.min_length = min;
+    return this;
+  }
+
+  public setMaxLength(max: number): OptionBuilder {
+    this.option.max_length = max;
+    return this;
+  }
+
   public addOption(option: ICommandOption): OptionBuilder {
     this.option.options.push(option);
     return this;

@@ -28,7 +28,7 @@ export const command: ICommandFile = {
       { name: 'Item 5', value: 'Description 5', inline: true },
       { name: 'Item 6', value: 'Description 6', inline: true },
     ];
-    const embed = new EmbedBuilder(Colors.Orange)
+    const embed = new EmbedBuilder(Colors.Orange, interaction)
       .setTitle("Titre de l'embed")
       .setPagination({
         items,

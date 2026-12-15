@@ -5,6 +5,7 @@ import type {
   MessageContextMenuCommandInteraction,
   UserContextMenuCommandInteraction,
 } from 'discord.js';
+import { messages } from '@/config/messages';
 
 export const event: IEvent = {
   name: 'contextMenuInteractionCreate',
@@ -16,10 +17,8 @@ export const event: IEvent = {
       | MessageContextMenuCommandInteraction,
   ) => {
     bot.logger.info(`${interaction.commandName} context menu provided`);
-    bot.currentUser = interaction.user;
 
     const command = bot.commands.get(interaction.commandName);
-    bot.currentUsedCommand = command;
 
     if (!(await guardCommand(bot, interaction, command))) return;
 
@@ -27,10 +26,7 @@ export const event: IEvent = {
       await command.execute(bot, interaction);
     } catch (error) {
       bot.logger.error(error);
-      await replyEphemeral(
-        interaction,
-        'There was an error while executing this command!',
-      );
+      await replyEphemeral(interaction, messages.commandError);
     }
   },
 };

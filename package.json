@@ -1,6 +1,6 @@
 {
   "name": "template-bot",
-  "version": "2.0.1",
+  "version": "2.1.0",
   "description": "Template de Bot pour Discord",
   "main": "./src/index.ts",
   "author": "SkyDroxy",
@@ -14,6 +14,7 @@
     "dev": "tsx watch src/index.ts",
     "deploy": "tsx src/deploy.ts",
     "deploy:clear": "tsx src/deploy.ts --clear",
+    "invite": "tsx src/invite.ts",
     "typecheck": "tsc --noEmit",
     "lint": "biome check .",
     "format": "biome check --write .",

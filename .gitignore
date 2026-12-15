@@ -2,7 +2,7 @@
 yarn.lock
 
 ### NPM ###
-package-lock.json
+# package-lock.json is committed: CI and the Docker image install exactly these versions.
 
 ### pnpm ###
 pnpm-lock.yaml

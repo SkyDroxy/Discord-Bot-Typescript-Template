@@ -1,0 +1,93 @@
+# Docker image of the bot, on every push to main, after the CI: built, scanned by Trivy,
+# published to GHCR (tagged with the commit SHA), then tagged `main` on the same digest.
+# BaseBrick follows the `main` tag and deploys each new image by itself (Deployments tab,
+# "Deploy automatically"). Any host can also pull ghcr.io/<owner>/<repo>:main.
+# Bot variables (BOT_TOKEN, API_URL, API_KEY…) live on the host, never in GitHub.
+#
+# Rule: no ${{ }} expression inside a run script, only env variables.
+name: Image
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# One run at a time, in push order: an older image never overwrites a newer `main`.
+concurrency:
+  group: image-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  ci:
+    uses: ./.github/workflows/ci.yml
+
+  image:
+    name: Image (GHCR, by digest)
+    needs: ci
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - id: name
+        run: echo "image=ghcr.io/${GITHUB_REPOSITORY,,}" >> "$GITHUB_OUTPUT"
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+        with:
+          driver-opts: image=moby/buildkit:v0.33.1@sha256:cec9f139f45e93c5c69c60f8b07cfad9f43f4ef6b6a6cd917527fea5ff2e3dea
+      # No cache (no layer from elsewhere) and a single manifest (no attestation, no SBOM):
+      # one simple digest to deploy.
+      - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          load: true
+          push: false
+          no-cache: true
+          provenance: false
+          sbom: false
+          tags: ${{ steps.name.outputs.image }}:${{ github.sha }}
+      # Scanned before logging in to the registry: the scanner never holds the publish token.
+      - name: Trivy before publishing
+        env:
+          IMAGE: ${{ steps.name.outputs.image }}:${{ github.sha }}
+        run: >
+          docker run --rm -v /var/run/docker.sock:/var/run/docker.sock -v "$PWD/.trivyignore:/trivyignore:ro"
+          aquasec/trivy@sha256:af6acf9a6b85dfe389a1941505c0ce9efef52a4719635e1a962f022a3d855daa
+          image --scanners vuln,secret --severity HIGH,CRITICAL --ignore-unfixed --ignorefile /trivyignore --exit-code 1 "$IMAGE"
+      - uses: docker/login-action@dbcb813823bdd20940b903addbd779551569679f # v4.6.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Publish, then tag main
+        env:
+          IMAGE: ${{ steps.name.outputs.image }}:${{ github.sha }}
+          REPO: ${{ steps.name.outputs.image }}
+        run: |
+          # Retries: GHCR sometimes answers "unknown blob" (transient).
+          for attempt in 1 2 3; do
+            docker push "$IMAGE" && break
+            [ "$attempt" -lt 3 ] || { echo "::error::Publishing failed after 3 tries."; exit 1; }
+            sleep $((attempt * 20))
+          done
+          digest=$(docker inspect --format '{{index .RepoDigests 0}}' "$IMAGE" | cut -d@ -f2)
+          [[ "$digest" =~ ^sha256:[0-9a-f]{64}$ ]] || { echo "::error::Digest not found."; exit 1; }
+          echo "Published: $IMAGE ($digest)"
+          # `main` on the same digest: what BaseBrick's automatic deployment follows.
+          if [ "$GITHUB_REF" = refs/heads/main ]; then
+            docker buildx imagetools create --prefer-index=false -t "$REPO:main" "$REPO@$digest"
+            tagged=$(docker buildx imagetools inspect "$REPO:main" --format '{{ .Manifest.Digest }}')
+            [ "$tagged" = "$digest" ] || { echo "::error::The main tag does not point to the published image."; exit 1; }
+          fi
+          {
+            echo "### Published image"
+            echo ""
+            echo "- Repository: \`$REPO\` (tag \`main\`)"
+            echo "- Digest (BaseBrick studio, Deploy button): \`$digest\`"
+          } >> "$GITHUB_STEP_SUMMARY"

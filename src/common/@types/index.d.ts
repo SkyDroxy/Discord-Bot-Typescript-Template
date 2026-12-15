@@ -50,6 +50,11 @@ declare global {
     /** Top-level command only: permissions a member needs to see the command */
     defaultMemberPermissions?: PermissionResolvable;
     nsfw?: boolean;
+    /**
+     * Module a server can turn off (e.g. 'games'). The whole top-level command is then
+     * registered per server, only where `isModuleEnabled` (src/config/modules.ts) says yes.
+     */
+    module?: string;
     /** Seconds a user must wait between two uses (developers are exempt) */
     cooldown?: number;
     /** Translations of the last part of the name, e.g. `{ fr: 'infos' }` */
@@ -123,6 +128,12 @@ declare global {
     description_localizations?: LocalizationMap;
     choices?: ICommandOptionChoice[];
     options?: ICommandOption[];
+    /** Integer and Number options */
+    min_value?: number;
+    max_value?: number;
+    /** String options */
+    min_length?: number;
+    max_length?: number;
   }
 
   /**
