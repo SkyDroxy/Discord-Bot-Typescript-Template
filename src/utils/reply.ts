@@ -1,4 +1,5 @@
 import { MessageFlags, type RepliableInteraction } from 'discord.js';
+import { messages } from '@/config/messages';
 
 /** Sends an ephemeral message, as a reply or a follow-up depending on the interaction state. */
 export async function replyEphemeral(
@@ -24,9 +25,6 @@ export function expireUnlessHandled(
 ): void {
   setTimeout(() => {
     if (interaction.replied || interaction.deferred) return;
-    replyEphemeral(
-      interaction,
-      'This menu has expired, run the command again.',
-    ).catch(() => {});
+    replyEphemeral(interaction, messages.menuExpired).catch(() => {});
   }, delayMs).unref();
 }

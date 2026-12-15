@@ -1,4 +1,5 @@
 import {
+  type BaseInteraction,
   type ColorResolvable,
   EmbedBuilder as DiscordEmbedBuilder,
   type EmbedData,
@@ -15,19 +16,31 @@ interface PaginationOptions {
 export class EmbedBuilder extends DiscordEmbedBuilder {
   private client: DiscordBot = DiscordBot.getInstance();
   private paginationOptions?: PaginationOptions;
+  private commandName = '';
 
-  constructor(color?: ColorResolvable, data?: EmbedData) {
+  /**
+   * `interaction`: author = the person who used it, footer = the command name. It is passed
+   * explicitly because several interactions run at the same time.
+   */
+  constructor(
+    color?: ColorResolvable,
+    interaction?: BaseInteraction,
+    data?: EmbedData,
+  ) {
     super(data);
+    if (interaction?.isCommand()) this.commandName = interaction.commandName;
 
-    this.setFooter({
-      text: this.client.currentUsedCommand?.name ?? '',
-      iconURL: this.client.getAvatarURL(),
-    });
+    if (this.commandName)
+      this.setFooter({
+        text: this.commandName,
+        iconURL: this.client.getAvatarURL(),
+      });
 
-    this.setAuthor({
-      name: this.client.currentUser?.username ?? 'Unknown User',
-      iconURL: this.client.currentUser?.displayAvatarURL() ?? '',
-    });
+    if (interaction)
+      this.setAuthor({
+        name: interaction.user.username,
+        iconURL: interaction.user.displayAvatarURL(),
+      });
 
     this.setColor(color);
   }
@@ -50,7 +63,7 @@ export class EmbedBuilder extends DiscordEmbedBuilder {
 
     this.setFields(paginatedItems);
     this.setFooter({
-      text: `Page ${currentPage} / ${Math.ceil(items.length / itemsPerPage)} | ${this.client.currentUsedCommand?.name ?? ''}`,
+      text: `Page ${currentPage} / ${Math.ceil(items.length / itemsPerPage)}${this.commandName ? ` | ${this.commandName}` : ''}`,
       iconURL: this.client.getAvatarURL(),
     });
   }

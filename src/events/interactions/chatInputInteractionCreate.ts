@@ -2,6 +2,7 @@ import type { DiscordBot } from '@client/discord.bot';
 import { guardCommand } from '@utils/command.guard';
 import { replyEphemeral } from '@utils/reply';
 import type { ChatInputCommandInteraction } from 'discord.js';
+import { messages } from '@/config/messages';
 
 export const event: IEvent = {
   name: 'chatInputInteractionCreate',
@@ -11,8 +12,6 @@ export const event: IEvent = {
     interaction: ChatInputCommandInteraction,
   ) => {
     bot.logger.info(`${interaction.commandName} command provided`);
-
-    bot.currentUser = interaction.user;
 
     const commandName = interaction.commandName;
     const subCommandGroupName = interaction.options.getSubcommandGroup(false);
@@ -26,7 +25,6 @@ export const event: IEvent = {
     }
 
     const command = bot.commands.get(commandFullName);
-    bot.currentUsedCommand = command;
 
     const args = command?.options
       ? command.options.map(
@@ -40,10 +38,7 @@ export const event: IEvent = {
       await command.execute(bot, interaction, args);
     } catch (error) {
       bot.logger.error(error);
-      await replyEphemeral(
-        interaction,
-        'There was an error while executing this command!',
-      );
+      await replyEphemeral(interaction, messages.commandError);
     }
   },
 };

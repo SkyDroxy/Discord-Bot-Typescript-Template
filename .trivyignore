@@ -1,0 +1,2 @@
+# Trivy exceptions for image.yml: one CVE per line, each with its reason and an expiry
+# (`CVE-2026-00000 exp:2026-12-31`), so it stops applying once the base image is rebuilt.

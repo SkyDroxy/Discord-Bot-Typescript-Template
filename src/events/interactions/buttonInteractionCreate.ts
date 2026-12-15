@@ -1,6 +1,7 @@
 import type { DiscordBot } from '@client/discord.bot';
 import { expireUnlessHandled, replyEphemeral } from '@utils/reply';
 import type { ButtonInteraction } from 'discord.js';
+import { messages } from '@/config/messages';
 
 export const event: IEvent = {
   name: 'buttonInteractionCreate',
@@ -8,20 +9,16 @@ export const event: IEvent = {
   execute: async (bot: DiscordBot, interaction: ButtonInteraction) => {
     bot.logger.debug(`Button ${interaction.customId} clicked`);
 
-    const action = bot.buttonActions.get(interaction.customId);
+    // Exact id first, then registered prefixes (bot.registerButtonPrefix).
+    const action = bot.findButtonAction(interaction.customId);
     // Not registered: a collector of the command may answer it.
     if (!action) return expireUnlessHandled(interaction);
 
-    bot.currentUser = interaction.user;
-
     try {
-      await action.execute(bot, interaction);
+      await action(bot, interaction);
     } catch (error) {
       bot.logger.error('Error executing button action:', error);
-      await replyEphemeral(
-        interaction,
-        'There was an error executing this action.',
-      );
+      await replyEphemeral(interaction, messages.actionError);
     }
   },
 };
