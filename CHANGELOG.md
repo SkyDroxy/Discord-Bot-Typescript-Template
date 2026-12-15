@@ -1,5 +1,26 @@
 # Changelog
 
+## 2.1.0 (2026-12-15)
+
+Ready to host on BaseBrick (or any Docker host behind an egress proxy), from what two bots built on this template had to fix by hand.
+
+### ⚠️ Breaking changes
+
+- **`bot.currentUser` and `bot.currentUsedCommand` are removed.** They were shared by every interaction, so an embed could show someone else as its author. Pass the interaction instead: `new EmbedBuilder(color, interaction)`.
+- **`package-lock.json` is committed** and the CI and the image use `npm ci`.
+
+### ✨ Added
+
+- **Commands registered by the bot itself in production** (`NODE_ENV=production`, no `DEV_GUILD_ID`), at startup and only when they changed (`src/handlers/sync.ts`). A warning when `DEV_GUILD_ID` is left in production.
+- **Commands per server**: a `module` field and `isModuleEnabled` (`src/config/modules.ts`) hide a module's commands where a server turned it off.
+- **Egress proxy for the gateway** (`src/proxy.ts`, `NODE_USE_ENV_PROXY=1`): `ws` ignores `HTTPS_PROXY`, so the bot never connected behind one.
+- **Docker image for production**: distroless, UID 65532, read-only root filesystem, base images pinned by digest; `image.yml` scans it with Trivy and publishes it to GHCR, tagged `main` for automatic deployment.
+- **API client** (`src/api/client.ts`, `API_URL`, `API_KEY`) that waits for the API at startup with growing delays.
+- **Persistent components by prefix**: `registerButtonPrefix`, `registerSelectMenuPrefix`, `registerModalPrefix`.
+- **`npm run invite`** with the permissions of `src/config/permissions.ts`; an intents table in the README and a clear message when Discord refuses a privileged intent (4014).
+- **`src/config/messages.ts`**: every user-facing message of the template in one file, to translate.
+- **`OptionBuilder`**: `setMinValue`, `setMaxValue`, `setMinLength`, `setMaxLength`.
+
 ## 2.0.1 (2026-12-14)
 
 ### 🐛 Fixed
